@@ -23,17 +23,24 @@ const GetTypes = type => {
 }
 
 async function SendOptions (bot, msg, optionType, dataPrefix, current) {
-    const types = GetTypes(optionType)
-    const buttons = types.map((ele, idx) => ({
-        text: ele,
-        callback_data: `${dataPrefix} ${idx}`
-    }))
-    const option = {
-        reply_markup: {
-            inline_keyboard: ChunkArray(buttons, 3)
+    const chunkedTypes = ChunkArray(GetTypes(optionType), 50)
+    for (let i = 0; i < chunkedTypes.length; i++) {
+        const types = chunkedTypes[i]
+        const buttons = types.map((ele, idx) => ({
+            text: ele,
+            callback_data: `${dataPrefix} ${i * 50 + idx}`
+        }))
+
+        const option = {
+            reply_markup: {
+                inline_keyboard: ChunkArray(buttons, 3)
+            }
         }
+
+        await bot.ReplyMessage(msg, `Choose a ${optionType} type for ${current}`, option)
     }
-    return bot.ReplyMessage(msg, `Choose a ${optionType} type for ${current}`, option)
+
+    return true
 }
 
 async function handler (query, match, config, bot) {
