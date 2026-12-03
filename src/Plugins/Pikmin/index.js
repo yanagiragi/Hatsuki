@@ -122,13 +122,13 @@ async function RemoveEntry (bot, msg, id, entry) {
 }
 
 async function ListEntry (bot, msg, id, entry, outputAsTable) {
-    let entries = data?.[id]
+    let entries = [...(data?.[id] ?? [])]
 
     const listAll = (entry.decorType == null || entry.decorType == CONSTANT_NONE) &&
         (entry.pikminType == null || entry.pikminType == CONSTANT_NONE) &&
         (entry.acquireType == null || entry.acquireType == CONSTANT_NONE)
     if (listAll) {
-        return bot.ReplyMessage(msg, `All entries: ${JSON.stringify(entries, null, 4)}`)
+        return bot.ReplyMessage(msg, `All entries: ${JSON.stringify(entries, null, 4)}\n\n${missingTypesOutput}`)
     }
 
     if (entry.decorType && entry.decorType != CONSTANT_NONE) {
@@ -143,7 +143,7 @@ async function ListEntry (bot, msg, id, entry, outputAsTable) {
 
     if (entry.pikminType == CONSTANT_OTHER && entry.pikminTypeMisc != CONSTANT_NONE) {
         console.log(`filter by pikminTypeMisc = ${entry.decorType}`)
-        entries = entries.filter(x => x.pikminTypeMisc == pikminTypeMiscentry.pikminTypeMisc)
+        entries = entries.filter(x => x.pikminTypeMisc == entry.pikminTypeMisc)
     }
 
     if (entry.acquireType && entry.acquireType != CONSTANT_NONE) {
@@ -159,16 +159,24 @@ async function ListEntry (bot, msg, id, entry, outputAsTable) {
     // sort by decorType
     entries.sort((x, y) => x.decorType.localeCompare(y.decorType))
 
+    const ownedPikminTypes = new Set(entries.map(x => x.pikminType))
+    const missingPikminTypes = PikminTypes.filter(type =>
+        type !== CONSTANT_OTHER &&
+        type !== CONSTANT_NONE &&
+        !ownedPikminTypes.has(type)
+    )
+    const missingTypesOutput = `缺少：${missingPikminTypes.length ? missingPikminTypes.join('、') : '無'}`
+
     if (outputAsTable) {
         const tableData = entries
             .map(x => [x.decorType, (x.pikminType == CONSTANT_OTHER ? `${x.pikminType}-${x.pikminTypeMisc}` : x.pikminType), x.acquireType, x.misc])
             .sort((a, b) => PikminTypes.indexOf(a[1]) - PikminTypes.indexOf(b[1]))
         const option = { parse_mode: 'Markdown' }
         const output = markdownTable([['飾品', '皮克敏', '狀態', '地點']].concat(tableData))
-        return bot.ReplyMessage(msg, `Found entries: \`\`\`\n${output}\`\`\``, option)
+        return bot.ReplyMessage(msg, `Found entries: \`\`\`\n${output}\`\`\`\n\n${missingTypesOutput}`, option)
     }
     else {
-        return bot.ReplyMessage(msg, `Found entries: ${JSON.stringify(entries, null, 4)}`)
+        return bot.ReplyMessage(msg, `Found entries: ${JSON.stringify(entries, null, 4)}\n\n${missingTypesOutput}`)
     }
 }
 
