@@ -68,7 +68,8 @@ function Match (shortcutConfig, key) {
         const rawRegex = shortcutConfig.shortcut.substring(regexStartPattern.length)
         try {
             const regex = new RegExp(rawRegex)
-            const match = key.toString().match(regex)
+            // ignore @mentions: text inside them should not trigger regex shortcuts
+            const match = key.toString().replace(/@\S+/g, '').match(regex)
             const hasMatched = match !== null
 
             if (hasMatched) {
