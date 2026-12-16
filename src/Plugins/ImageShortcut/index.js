@@ -68,6 +68,10 @@ function Match (shortcutConfig, key) {
         const rawRegex = shortcutConfig.shortcut.substring(regexStartPattern.length)
         try {
             const regex = new RegExp(rawRegex)
+            // messages starting with @ should not trigger regex shortcuts
+            if (key.toString().startsWith('@')) {
+                return false
+            }
             const match = key.toString().match(regex)
             const hasMatched = match !== null
 
