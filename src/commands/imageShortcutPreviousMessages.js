@@ -17,6 +17,11 @@ async function handler (msg, match, config, bot) {
         return
     }
 
+    // mentions should neither trigger shortcuts nor be concatenated with other messages
+    if (processedMsg.startsWith('@')) {
+        return
+    }
+
     const chatId = GetChannelAlias(msg.chat.id)
     RecordPreviousMessages(chatId, processedMsg)
 
