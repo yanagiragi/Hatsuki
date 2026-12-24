@@ -1,9 +1,7 @@
-const { ChunkArray } = require('../utils')
-const { SendOptions } = require('./pikminBloomInteractive')
 const {
-    CONSTANT_NONE,
     ParseEntry,
-    ListEntry,
+    SendOptions,
+    ListByDecorType,
 } = require('../Plugins/Pikmin')
 
 const callbackPrefix = '/pkmlist'
@@ -24,13 +22,7 @@ async function handler (query, match, config, bot) {
         await SendOptions(bot, msg, 'decor', callbackPrefix, 'New Pikmin')
     }
     else {
-        await ListEntry(bot, msg, query.from.id, {
-            decorType: entry.decorType,
-            pikminType: CONSTANT_NONE,
-            pikminTypeMisc: CONSTANT_NONE,
-            acquireType: CONSTANT_NONE,
-            misc: CONSTANT_NONE
-        }, true)
+        await ListByDecorType(bot, msg, query.from.id, entry.decorType)
     }
 
     // Always answer callback to remove "loading" animation
@@ -42,6 +34,5 @@ module.exports = {
     event: "callback_query",
     enableConfig: 'PikminBloom.Enabled',
     descriptions: ['pkmlist - list pikmin bloom entry'],
-    handler,
-    SendOptions
+    handler
 }

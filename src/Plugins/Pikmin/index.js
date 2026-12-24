@@ -1,6 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 const { markdownTable } = require('markdown-table')
+const { ChunkArray } = require('../../utils')
 
 const CONSTANT_OTHER = '其它'
 const CONSTANT_NONE = 'none'
@@ -198,6 +199,75 @@ function GetDecorTypes () {
     return DecorTypes
 }
 
+// Find decor types that contain the text (case-insensitive)
+function SearchDecorTypes (text) {
+    const keyword = text.toLowerCase()
+    return DecorTypes.filter(x => x !== CONSTANT_NONE && x.toLowerCase().includes(keyword))
+}
+
+const GetTypes = type => {
+    if (type == 'decor') return GetDecorTypes()
+    if (type == 'pikmin') return PikminTypes
+    if (type == 'acquire') return AcquireTypes
+    if (type == 'misc') return MiscTypes
+}
+
+// candidates: only show these types, show all types of optionType if omitted
+async function SendOptions (bot, msg, optionType, dataPrefix, current, candidates) {
+    const allTypes = GetTypes(optionType)
+    const chunkedTypes = ChunkArray(candidates ?? allTypes, 50)
+    for (const types of chunkedTypes) {
+        // callback_data always refers to the index in all types
+        const buttons = types.map(ele => ({
+            text: ele,
+            callback_data: `${dataPrefix} ${allTypes.indexOf(ele)}`
+        }))
+
+        const option = {
+            reply_markup: {
+                inline_keyboard: ChunkArray(buttons, 3)
+            }
+        }
+
+        await bot.ReplyMessage(msg, `Choose a ${optionType} type for ${current}`, option)
+    }
+
+    return true
+}
+
+async function SendPikminOptions (bot, msg, dataPrefix, decorType) {
+    const idx = GetDecorTypes().indexOf(decorType)
+    return SendOptions(bot, msg, 'pikmin', `${dataPrefix} ${idx}`, `${decorType} Pikmin`)
+}
+
+// Choose decor type by keyword, call onSingleMatch directly if there is only one match
+async function SelectDecorType (bot, msg, keyword, dataPrefix, onSingleMatch) {
+    if (!keyword) {
+        return SendOptions(bot, msg, 'decor', dataPrefix, 'New Pikmin')
+    }
+
+    const matches = SearchDecorTypes(keyword)
+    if (matches.length === 0) {
+        return bot.ReplyMessage(msg, `找不到符合的飾品: ${keyword}`)
+    }
+
+    if (matches.length === 1) {
+        return onSingleMatch(matches[0])
+    }
+
+    return SendOptions(bot, msg, 'decor', dataPrefix, 'New Pikmin', matches)
+}
+
+async function ListByDecorType (bot, msg, userId, decorType) {
+    return ListEntry(bot, msg, userId, {
+        decorType,
+        pikminType: CONSTANT_NONE,
+        pikminTypeMisc: CONSTANT_NONE,
+        acquireType: CONSTANT_NONE,
+        misc: CONSTANT_NONE
+    }, true)
+}
+
 module.exports = {
     PikminBloomEntry,
     ParseEntry,
@@ -211,4 +281,8 @@ module.exports = {
     CONSTANT_OTHER,
     CONSTANT_NONE,
     AddDecorType,
+    SendOptions,
+    SendPikminOptions,
+    SelectDecorType,
+    ListByDecorType,
 }

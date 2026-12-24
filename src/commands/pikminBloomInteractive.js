@@ -1,4 +1,3 @@
-const { ChunkArray } = require('../utils')
 const {
     GetDecorTypes,
     PikminTypes,
@@ -8,40 +7,14 @@ const {
     AddEntry,
     RemoveEntry,
     ListEntry,
+    SendOptions,
+    SendPikminOptions,
     CONSTANT_OTHER,
     CONSTANT_NONE
 } = require('../Plugins/Pikmin')
 
 const callbackPrefix = '/pkmi'
 const pkmCallbackPrefix = '/pkm '
-
-const GetTypes = type => {
-    if (type == 'decor') return GetDecorTypes()
-    if (type == 'pikmin') return PikminTypes
-    if (type == 'acquire') return AcquireTypes
-    if (type == 'misc') return MiscTypes
-}
-
-async function SendOptions (bot, msg, optionType, dataPrefix, current) {
-    const chunkedTypes = ChunkArray(GetTypes(optionType), 50)
-    for (let i = 0; i < chunkedTypes.length; i++) {
-        const types = chunkedTypes[i]
-        const buttons = types.map((ele, idx) => ({
-            text: ele,
-            callback_data: `${dataPrefix} ${i * 50 + idx}`
-        }))
-
-        const option = {
-            reply_markup: {
-                inline_keyboard: ChunkArray(buttons, 3)
-            }
-        }
-
-        await bot.ReplyMessage(msg, `Choose a ${optionType} type for ${current}`, option)
-    }
-
-    return true
-}
 
 async function handler (query, match, config, bot) {
     const msg = query.message
@@ -92,8 +65,7 @@ async function handler (query, match, config, bot) {
     }
 
     else if (!entry.pikminType) {
-        const idx = DecorTypes.indexOf(entry.decorType)
-        await SendOptions(bot, msg, 'pikmin', `${callbackPrefix} ${idx}`, `${entry.decorType} Pikmin`)
+        await SendPikminOptions(bot, msg, callbackPrefix, entry.decorType)
     }
 
     else if (!entry.misc) {
@@ -165,6 +137,5 @@ module.exports = {
     event: "callback_query",
     enableConfig: 'PikminBloom.Enabled',
     descriptions: ['pkmi - Add pikmin bloom entry interactive'],
-    handler,
-    SendOptions
+    handler
 }
